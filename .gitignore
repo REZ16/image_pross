@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+models/*.joblib
+.venv/
+__pycache__/
+*.py[cod]
+models/
+data/
+*.csv
+*.txt
+*.zip
+emnist_source_files/
+!requirements.txt
