@@ -69,19 +69,31 @@ def segment_characters(binary, min_area=12):
     lines = group_boxes_into_lines(boxes)
     result = []
 
-    for line in lines:
+    for line_index, line in enumerate(lines):
         for box in line:
             x, y, w, h = box
             crop = binary[y:y+h, x:x+w]
-            result.append({"crop": crop, "box": box, "line": lines.index(line)})
+            result.append({"crop": crop, "box": box, "line": line_index})
 
     return result, lines
 
 
-def normalize_character(char_image, output_size=28):
+def normalize_character(char_image):
     """Keep aspect ratio, fit the character in a 20x20 area, and center it."""
-    if char_image.size == 0:
-        return np.zeros((output_size, output_size), dtype=np.uint8)
+    if char_image is None:
+        return np.zeros((28, 28), dtype=np.uint8)
+
+    char_image = np.asarray(char_image)
+    if char_image.size == 0 or char_image.ndim not in (2, 3):
+        return np.zeros((28, 28), dtype=np.uint8)
+    if char_image.ndim == 3:
+        if char_image.shape[2] == 3:
+            char_image = cv2.cvtColor(char_image, cv2.COLOR_BGR2GRAY)
+        elif char_image.shape[2] == 4:
+            char_image = cv2.cvtColor(char_image, cv2.COLOR_BGRA2GRAY)
+        else:
+            return np.zeros((28, 28), dtype=np.uint8)
+    char_image = np.asarray(char_image, dtype=np.uint8)
 
     h, w = char_image.shape[:2]
     scale = 20.0 / max(h, w)
@@ -89,16 +101,19 @@ def normalize_character(char_image, output_size=28):
     new_h = max(1, int(round(h * scale)))
 
     resized = cv2.resize(char_image, (new_w, new_h), interpolation=cv2.INTER_AREA)
-    canvas = np.zeros((output_size, output_size), dtype=np.uint8)
+    canvas = np.zeros((28, 28), dtype=np.uint8)
 
-    x_offset = (output_size - new_w) // 2
-    y_offset = (output_size - new_h) // 2
+    x_offset = (28 - new_w) // 2
+    y_offset = (28 - new_h) // 2
     canvas[y_offset:y_offset+new_h, x_offset:x_offset+new_w] = resized
     return canvas
 
 
 def draw_detections(image, segmented, predictions):
     """Draw a rectangle and predicted character around every detected component."""
+    if len(segmented) != len(predictions):
+        raise ValueError("Each segmented character must have exactly one prediction")
+
     output = image.copy()
     for item, character in zip(segmented, predictions):
         x, y, w, h = item["box"]

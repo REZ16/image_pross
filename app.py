@@ -8,11 +8,7 @@ from PIL import Image
 from src.image_processing import (
     preprocess_image, segment_characters, draw_detections, normalize_character
 )
-
-from src.image_processing import (
-    preprocess_image, segment_characters, draw_detections
-)
-from src.recognition import prepare_character_for_model, decode_label
+from src.recognition import decode_label
 
 st.set_page_config(
     page_title="Handwriting Recognition",
@@ -27,10 +23,9 @@ def load_model():
     if not MODEL_PATH.exists():
         return None
     saved = joblib.load(MODEL_PATH)
-    estimator = saved.get("pipeline") or saved.get("model")
-    if estimator is None:
-        raise KeyError(f"Expected 'pipeline' or 'model' key; found {list(saved.keys())}")
-    return estimator, saved.get("accuracy")
+    if "pipeline" not in saved:
+        raise KeyError(f"Expected 'pipeline' in model bundle; found {list(saved.keys())}")
+    return saved["pipeline"], saved.get("accuracy")
 
 st.title("✍️ Handwriting Recognition System")
 st.caption("Traditional Image Processing • HOG Feature Extraction • KNN Classification")
@@ -42,7 +37,7 @@ st.write(
 
 loaded = load_model()
 if loaded is None:
-    st.error("The trained model was not found. Run `python train.py` first.")
+    st.error("The trained model was not found. Run the training command in README.md first.")
     st.stop()
 
 model, validation_accuracy = loaded
@@ -67,15 +62,19 @@ if uploaded:
         st.warning("No characters were detected. Try a clearer, darker image.")
         st.stop()
 
-    predictions = []
-    for item in segmented:
-        feature = prepare_character_for_model(item["crop"]).reshape(1, -1)
-        predicted_label = model.predict(feature)[0]
-        predictions.append(decode_label(predicted_label))
+    normalized_crops = np.stack(
+        [normalize_character(item["crop"]) for item in segmented]
+    )
+    predictions = [
+        decode_label(label) for label in model.predict(normalized_crops)
+    ]
+    prediction_by_box = {
+        tuple(item["box"]): prediction
+        for item, prediction in zip(segmented, predictions)
+    }
 
     # Insert spaces when the horizontal gap is substantially larger than normal.
     recognized_lines = []
-    offset = 0
     for line in lines:
         line_predictions = []
         line_boxes = sorted(line, key=lambda b: b[0])
@@ -89,8 +88,7 @@ if uploaded:
                 gap = x - previous_right
                 if gap > max(10, 0.55 * median_width):
                     line_predictions.append(" ")
-            line_predictions.append(predictions[offset])
-            offset += 1
+            line_predictions.append(prediction_by_box[tuple(box)])
             previous_right = x + w
 
         recognized_lines.append("".join(line_predictions))

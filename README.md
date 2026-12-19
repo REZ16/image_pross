@@ -1,7 +1,7 @@
 # Handwriting Recognition System
 
-A one-day academic prototype for recognizing handwritten English digits and letters
-using traditional image processing, HOG features, and K-Nearest Neighbors (KNN).
+A small EMNIST ByClass handwriting recognizer using HOG features and
+K-Nearest Neighbors (KNN).
 
 ## Pipeline
 
@@ -16,11 +16,11 @@ using traditional image processing, HOG features, and K-Nearest Neighbors (KNN).
 
 ## Dataset
 
-This project uses **EMNIST ByClass** through the `emnist` Python package.
-ByClass contains 62 classes: digits 0-9, uppercase A-Z, and lowercase a-z.
-
-The training script selects a balanced subset from the training set to keep
-training time and KNN memory usage manageable.
+Use the already-downloaded Kaggle CSV files; this project does not download the
+dataset or use the `emnist` package. ByClass contains 62 classes: digits 0-9,
+uppercase A-Z, and lowercase a-z. The CSV loader reads in chunks and keeps a
+reservoir sample per class, so training does not load the full 1.35 GB file into
+memory. Images are transposed from the EMNIST CSV layout when loaded.
 
 ## Setup (Windows PowerShell)
 
@@ -40,17 +40,21 @@ If PowerShell blocks activation, use:
 ## Train the model
 
 ```powershell
-python train.py
+python train.py --csv "C:\Users\mh22a\Downloads\handwriting_recognition_project\handwriting_recognition_project\handwriting_recognition_project\emnist-byclass-train.csv" --samples-per-class 250
 ```
 
-Default: 250 examples per class, K=3. For a faster first test:
+The training command evaluates a held-out split and saves
+`models/knn_hog_pipeline.joblib`. Override `--csv` with the location of your
+local training CSV if it differs.
+
+## Evaluate on the test CSV
+
+This evaluates the first 10,000 rows by default; change `--max-rows` to evaluate
+a different number of rows.
 
 ```powershell
-python train.py --samples-per-class 100
+python evaluate.py --csv "C:\Users\mh22a\Downloads\handwriting_recognition_project\handwriting_recognition_project\handwriting_recognition_project\emnist-byclass-test.csv" --max-rows 10000
 ```
-
-The first run downloads EMNIST. Internet access is required for this step.
-The trained model is saved to `models/knn_hog.joblib`.
 
 ## Run the application
 
