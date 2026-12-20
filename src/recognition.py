@@ -1,9 +1,14 @@
 import numpy as np
 from skimage.feature import hog
-from .image_processing import normalize_character
 
 def extract_hog_features(images):
     """Extract a HOG descriptor from each 28x28 grayscale/binary image."""
+    images = np.asarray(images)
+    if images.ndim == 2:
+        images = images[np.newaxis, ...]
+    if images.ndim != 3 or images.shape[1:] != (28, 28):
+        raise ValueError("HOG input must have shape (n, 28, 28)")
+
     features = []
     for image in images:
         image = np.asarray(image, dtype=np.uint8)
@@ -17,11 +22,6 @@ def extract_hog_features(images):
         )
         features.append(descriptor)
     return np.asarray(features, dtype=np.float32)
-
-
-def prepare_character_for_model(crop):
-    normalized = normalize_character(crop)
-    return extract_hog_features([normalized])[0]
 
 
 def decode_label(label):
