@@ -9,8 +9,7 @@ from src.recognition import decode_label
 
 
 DEFAULT_DATA_DIR = Path(
-    r"C:\Users\mh22a\Downloads\handwriting_recognition_project"
-    r"\handwriting_recognition_project\handwriting_recognition_project"
+    "data"
 )
 
 
@@ -26,7 +25,7 @@ def main():
     parser.add_argument(
         "--model",
         type=Path,
-        default=Path("models/knn_hog_pipeline.joblib"),
+        default=Path("models/knn_hog_all_csvs.joblib"),
     )
     parser.add_argument("--max-rows", type=int, default=10000)
     parser.add_argument("--show-samples", type=int, default=10)
